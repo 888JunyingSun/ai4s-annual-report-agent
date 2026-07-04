@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>上市公司年报分析智能体 - AI4S</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <header class="header">
+        <div class="header-inner">
+            <div class="logo">
+                <span class="logo-icon">📊</span>
+                <span class="logo-text">年报分析智能体</span>
+            </div>
+            <div class="header-subtitle">基于阿里云通义千问 · 上市公司年报关键信息抽取与财务风险分析</div>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- 项目介绍 -->
+        <section class="card intro-section" id="introSection">
+            <h2 class="section-title">
+                <span class="icon">🏗️</span> 项目介绍
+            </h2>
+            <div class="intro-content">
+                <p class="intro-summary">
+                    本系统是一个<strong>基于阿里云通义千问大模型</strong>构建的<strong>上市公司年报关键信息抽取与财务风险分析智能体</strong>，
+                    面向真实年报分析专业场景，具备 <strong>LLM + 工具调用 + 知识库 + 工作流</strong> 的完整智能体架构。
+                </p>
+                <div class="intro-features">
+                    <div class="intro-feature-card">
+                        <div class="intro-feature-icon">🧠</div>
+                        <div class="intro-feature-text">
+                            <strong>多模态大模型引擎</strong>
+                            <span>基于阿里云通义千问 <strong>qwen-plus</strong>（文本理解）和 <strong>qwen3-vl-plus</strong>（图像识别）构建，支持多种输入模态</span>
+                        </div>
+                    </div>
+                    <div class="intro-feature-card">
+                        <div class="intro-feature-icon">📄</div>
+                        <div class="intro-feature-text">
+                            <strong>三类输入支持</strong>
+                            <span>支持<strong>文本粘贴</strong>、<strong>PDF 文件上传</strong>（PyMuPDF 提取）、<strong>图片上传</strong>（qwen3-vl-plus OCR识别）三种年报输入方式</span>
+                        </div>
+                    </div>
+                    <div class="intro-feature-card">
+                        <div class="intro-feature-icon">🔧</div>
+                        <div class="intro-feature-text">
+                            <strong>Python 工具调用</strong>
+                            <span>财务指标由 <strong>Python 本地工具函数计算</strong>，具备可复算性，降低大模型幻觉，提高分析结果的稳定性和可解释性</span>
+                        </div>
+                    </div>
+                    <div class="intro-feature-card">
+                        <div class="intro-feature-icon">📚</div>
+                        <div class="intro-feature-text">
+                            <strong>专业知识库</strong>
+                            <span>集成 <strong>finance_kb.md</strong> 投研知识库，为大模型提供财务分析领域的专业知识和判断基准</span>
+                        </div>
+                    </div>
+                    <div class="intro-feature-card">
+                        <div class="intro-feature-icon">🔄</div>
+                        <div class="intro-feature-text">
+                            <strong>Agent 工作流编排</strong>
+                            <span>8 步 Agent 编排流程，前端展示<strong>完整执行轨迹</strong>，提升系统透明度和可解释性</span>
+                        </div>
+                    </div>
+                    <div class="intro-feature-card">
+                        <div class="intro-feature-icon">📊</div>
+                        <div class="intro-feature-text">
+                            <strong>全流程分析能力</strong>
+                            <span>覆盖<strong>公司信息抽取 → 财务数据识别 → 财务指标计算 → 风险分析 → 报告生成</strong>的完整分析链路</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 输入区域 -->
+        <section class="card input-section" id="inputSection">
+            <h2 class="section-title">
+                <span class="icon">📄</span> 年报输入
+            </h2>
+            <div class="input-tabs">
+                <button class="tab-btn active" data-tab="text">粘贴文本</button>
+                <button class="tab-btn" data-tab="file">上传文件</button>
+            </div>
+
+            <!-- 文本输入面板 -->
+            <div class="tab-panel active" id="textPanel">
+                <textarea
+                    id="textInput"
+                    class="text-input"
+                    placeholder="请在此粘贴上市公司年报全文文本（至少 100 字）&#10;&#10;支持粘贴 PDF 中的文本内容，或从年报文档中复制的文字。&#10;系统将自动抽取关键信息、计算财务指标并生成风险分析报告。"
+                    rows="12"
+                ></textarea>
+            </div>
+
+            <!-- 文件上传面板 -->
+            <div class="tab-panel" id="filePanel">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📤</div>
+                    <div class="upload-text">
+                        <strong>点击选择文件</strong> 或拖拽文件到此处
+                    </div>
+                    <div class="upload-hint">
+                        支持 PDF (.pdf) 和图片 (.png, .jpg, .jpeg, .gif, .bmp, .webp)<br>
+                        最大文件大小: 20MB
+                    </div>
+                    <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,.gif,.bmp,.webp" hidden>
+                </div>
+                <div class="file-info" id="fileInfo" style="display:none;">
+                    <span class="file-name" id="fileName"></span>
+                    <span class="file-size" id="fileSize"></span>
+                    <button class="btn-remove" id="btnRemoveFile">✕</button>
+                </div>
+            </div>
+
+            <div class="action-bar">
+                <button class="btn btn-primary" id="btnAnalyze">
+                    <span class="btn-icon">🔍</span> 开始分析
+                </button>
+                <button class="btn btn-secondary" id="btnClear">
+                    <span class="btn-icon">🗑️</span> 清空
+                </button>
+                <button class="btn btn-secondary" id="btnLoadSample">
+                    <span class="btn-icon">📋</span> 加载示例
+                </button>
+            </div>
+        </section>
+
+        <!-- Agent 工作流 -->
+        <section class="card workflow-section" id="workflowSection" style="display:none;">
+            <h2 class="section-title">
+                <span class="icon">⚙️</span> Agent 工作流轨迹
+            </h2>
+            <div class="workflow-progress" id="workflowProgress">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-text" id="progressText">准备中...</div>
+            </div>
+            <div class="workflow-steps" id="workflowSteps">
+                <!-- 动态生成步骤 -->
+            </div>
+        </section>
+
+        <!-- 错误/状态消息 -->
+        <div class="message message-error" id="errorMessage" style="display:none;"></div>
+        <div class="message message-info" id="infoMessage" style="display:none;"></div>
+
+        <!-- 分析结果区域 -->
+        <div class="results-container" id="resultsContainer" style="display:none;">
+
+            <!-- 公司基本信息 -->
+            <section class="card result-section">
+                <h2 class="section-title">
+                    <span class="icon">🏢</span> 公司基本信息
+                </h2>
+                <div class="info-grid" id="companyInfoGrid">
+                    <!-- 动态生成 -->
+                </div>
+            </section>
+
+            <!-- 图表区域 -->
+            <section class="card result-section">
+                <h2 class="section-title">
+                    <span class="icon">📈</span> 财务数据可视化
+                </h2>
+                <div class="charts-grid" id="chartsGrid">
+                    <div class="chart-box" id="comparisonChartBox">
+                        <h3 class="chart-title">关键指标对比（当年 vs 上年）</h3>
+                        <div class="chart-wrapper">
+                            <canvas id="comparisonChart"></canvas>
+                        </div>
+                        <div class="chart-no-data" id="comparisonNoData" style="display:none;">
+                            <span class="no-data-icon">📊</span>
+                            <p>暂无足够数据，无法生成对比图表</p>
+                        </div>
+                    </div>
+                    <div class="chart-box" id="profitChartBox">
+                        <h3 class="chart-title">盈利能力指标对比</h3>
+                        <div class="chart-wrapper">
+                            <canvas id="profitChart"></canvas>
+                        </div>
+                        <div class="chart-no-data" id="profitNoData" style="display:none;">
+                            <span class="no-data-icon">📈</span>
+                            <p>暂无足够数据，无法生成盈利图表</p>
+                        </div>
+                    </div>
+                    <div class="chart-box chart-box-half" id="growthChartBox">
+                        <h3 class="chart-title">增长率指标</h3>
+                        <div class="chart-wrapper">
+                            <canvas id="growthChart"></canvas>
+                        </div>
+                        <div class="chart-no-data" id="growthNoData" style="display:none;">
+                            <span class="no-data-icon">📉</span>
+                            <p>暂无足够数据，无法生成增长率图表</p>
+                        </div>
+                    </div>
+                    <div class="chart-box chart-box-half" id="gaugeChartBox">
+                        <h3 class="chart-title">财务健康评分仪表盘</h3>
+                        <div class="chart-wrapper gauge-wrapper">
+                            <canvas id="riskGauge"></canvas>
+                        </div>
+                        <div class="chart-no-data" id="gaugeNoData" style="display:none;">
+                            <span class="no-data-icon">🎯</span>
+                            <p>暂无足够数据，无法生成评分仪表盘</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 财务指标 -->
+            <section class="card result-section">
+                <h2 class="section-title">
+                    <span class="icon">💰</span> 财务指标分析
+                </h2>
+
+                <!-- 偿债能力 -->
+                <h3 class="sub-title">🔹 偿债能力指标</h3>
+                <div class="table-wrapper">
+                    <table class="data-table" id="liquidityTable">
+                        <thead>
+                            <tr>
+                                <th>指标</th>
+                                <th>公式</th>
+                                <th>当年</th>
+                                <th>上年</th>
+                                <th>健康基准</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <!-- 盈利能力 -->
+                <h3 class="sub-title">🔹 盈利能力指标</h3>
+                <div class="table-wrapper">
+                    <table class="data-table" id="profitabilityTable">
+                        <thead>
+                            <tr>
+                                <th>指标</th>
+                                <th>公式</th>
+                                <th>当年</th>
+                                <th>上年</th>
+                                <th>健康基准</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <!-- 成长性 -->
+                <h3 class="sub-title">🔹 成长性指标</h3>
+                <div class="table-wrapper">
+                    <table class="data-table" id="growthTable">
+                        <thead>
+                            <tr>
+                                <th>指标</th>
+                                <th>公式</th>
+                                <th>值</th>
+                                <th>健康基准</th>
+                                <th>风险提示</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <!-- 杜邦分析 -->
+                <h3 class="sub-title">🔹 杜邦分析</h3>
+                <div class="dupont-box" id="dupontBox">
+                    <!-- 动态生成 -->
+                </div>
+
+                <!-- 八大关键指标 -->
+                <div id="keyRatiosSection" style="display:none;">
+                    <h3 class="sub-title">🔹 八大关键指标一览</h3>
+                    <div class="table-wrapper">
+                        <table class="data-table" id="keyRatiosTable">
+                            <thead>
+                                <tr>
+                                    <th>指标名称</th>
+                                    <th>数值</th>
+                                    <th>计算公式</th>
+                                    <th>健康基准</th>
+                                    <th>解读</th>
+                                </tr>
+                            </thead>
+                            <tbody id="keyRatiosBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 管理层变动 -->
+            <section class="card result-section" id="mgmtSection" style="display:none;">
+                <h2 class="section-title">
+                    <span class="icon">👥</span> 管理层变动
+                </h2>
+                <div id="mgmtContent">
+                    <!-- 动态生成 -->
+                </div>
+            </section>
+
+            <!-- 风险分析 -->
+            <section class="card result-section" id="riskSection" style="display:none;">
+                <h2 class="section-title">
+                    <span class="icon">⚠️</span> 风险分析
+                </h2>
+                <div class="risk-score-badge" id="riskScoreBadge">
+                    <!-- 动态生成 -->
+                </div>
+                <div class="risk-cards" id="riskCards">
+                    <!-- 动态生成 -->
+                </div>
+            </section>
+
+            <!-- 最终报告 -->
+            <section class="card result-section" id="reportSection" style="display:none;">
+                <h2 class="section-title">
+                    <span class="icon">📝</span> 综合分析报告
+                </h2>
+                <div class="report-content markdown-body" id="reportContent">
+                    <!-- 动态生成 -->
+                </div>
+            </section>
+
+            <!-- 导出按钮 -->
+            <div class="export-bar" id="exportBar">
+                <button class="btn btn-primary" id="btnExport" onclick="window.print()">
+                    <span class="btn-icon">🖨️</span> 一键导出报告（打印 / 保存 PDF）
+                </button>
+            </div>
+        </div>
+        <!-- 真实年报测试案例 -->
+        <section class="card info-card" id="testCasesSection">
+            <h2 class="section-title">
+                <span class="icon">🧪</span> 真实年报测试案例
+            </h2>
+            <div class="info-card-content">
+                <p class="info-card-desc">
+                    本系统使用<strong>真实上市公司年报</strong>进行测试，包括美的集团、海尔智家、汇川技术 2024 年年度报告。
+                    系统能够完成<strong>公司基本信息识别、核心财务数据抽取、财务指标计算和综合风险分析</strong>的全流程任务，
+                    证明系统不是仅在模拟数据上运行，而是可以应用于<strong>真实年报场景</strong>。
+                </p>
+                <div class="table-wrapper">
+                    <table class="data-table test-case-table">
+                        <thead>
+                            <tr>
+                                <th>公司名称</th>
+                                <th>年报年份</th>
+                                <th>输入类型</th>
+                                <th>测试内容</th>
+                                <th>测试结果</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>美的集团</strong></td>
+                                <td>2024</td>
+                                <td><span class="input-type-badge badge-pdf">PDF</span></td>
+                                <td>识别公司信息、营业收入、净利润、资产负债数据</td>
+                                <td><span class="result-badge badge-success">✓ 成功</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>海尔智家</strong></td>
+                                <td>2024</td>
+                                <td><span class="input-type-badge badge-pdf">PDF</span> <span class="input-type-badge badge-img">截图</span></td>
+                                <td>识别财务指标、经营现金流、风险信息</td>
+                                <td><span class="result-badge badge-success">✓ 成功</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>汇川技术</strong></td>
+                                <td>2024</td>
+                                <td><span class="input-type-badge badge-pdf">PDF</span></td>
+                                <td>识别经营情况、财务数据并生成综合分析报告</td>
+                                <td><span class="result-badge badge-success">✓ 成功</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 数据来源与证据说明 -->
+        <section class="card info-card" id="dataSourceSection">
+            <h2 class="section-title">
+                <span class="icon">🔬</span> 数据来源与证据说明
+            </h2>
+            <div class="info-card-content">
+                <p class="info-card-desc">
+                    本系统对不同类型的年报输入采用<strong>差异化处理策略</strong>，确保数据提取的准确性和可靠性：
+                </p>
+                <div class="evidence-list">
+                    <div class="evidence-item">
+                        <div class="evidence-num">1</div>
+                        <div class="evidence-text">
+                            <strong>PDF 文件</strong>通过 <strong>PyMuPDF</strong>（fitz）提取文本内容，保留原始排版信息，确保年报文字完整提取；
+                        </div>
+                    </div>
+                    <div class="evidence-item">
+                        <div class="evidence-num">2</div>
+                        <div class="evidence-text">
+                            <strong>图片文件</strong>通过 <strong>qwen3-vl-plus</strong> 多模态视觉模型进行文字和表格识别，将图像中的财务数据转化为结构化文本；
+                        </div>
+                    </div>
+                    <div class="evidence-item">
+                        <div class="evidence-num">3</div>
+                        <div class="evidence-text">
+                            公司信息和财务字段由 <strong>qwen-plus</strong> 大语言模型进行结构化抽取，将自然语言转化为标准化字段；
+                        </div>
+                    </div>
+                    <div class="evidence-item">
+                        <div class="evidence-num">4</div>
+                        <div class="evidence-text">
+                            后端使用<strong>规则抽取器（Regex / Rule-based Extractor）</strong>进行兜底，提升公司名称、年报年份、营业收入、净利润、总资产、总负债等关键字段的识别稳定性；
+                        </div>
+                    </div>
+                    <div class="evidence-item">
+                        <div class="evidence-num">5</div>
+                        <div class="evidence-text">
+                            财务指标由 <strong>Python 本地工具函数</strong>计算（而非完全依赖大模型直接生成），确保计算过程可追溯、可复算；
+                        </div>
+                    </div>
+                    <div class="evidence-item">
+                        <div class="evidence-num">6</div>
+                        <div class="evidence-text">
+                            综合分析报告由大模型结合 <strong>finance_kb.md 财务知识库</strong>生成，确保分析结论有专业依据支撑。
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 可复算财务指标说明 -->
+        <section class="card info-card" id="indicatorsSection">
+            <h2 class="section-title">
+                <span class="icon">📐</span> 可复算财务指标说明
+            </h2>
+            <div class="info-card-content">
+                <p class="info-card-desc">
+                    本系统计算的财务指标<strong>均由 Python 工具根据抽取出的财务字段计算</strong>，而非完全依赖大模型直接生成。
+                    这一设计<strong>降低了大模型幻觉风险</strong>，提高了分析结果的<strong>稳定性和可解释性</strong>。系统支持以下八大核心指标：
+                </p>
+                <div class="formula-grid">
+                    <div class="formula-card">
+                        <div class="formula-card-header">
+                            <span class="formula-num">1</span>
+                            <strong>资产负债率</strong>
+                        </div>
+                        <div class="formula-expr">总负债 ÷ 总资产</div>
+                        <div class="formula-desc">衡量企业负债水平和财务杠杆程度</div>
+                    </div>
+                    <div class="formula-card">
+                        <div class="formula-card-header">
+                            <span class="formula-num">2</span>
+                            <strong>净利率</strong>
+                        </div>
+                        <div class="formula-expr">净利润 ÷ 营业收入</div>
+                        <div class="formula-desc">衡量企业每单位收入的最终盈利水平</div>
+                    </div>
+                    <div class="formula-card">
+                        <div class="formula-card-header">
+                            <span class="formula-num">3</span>
+                            <strong>毛利率</strong>
+                        </div>
+                        <div class="formula-expr">毛利润 ÷ 营业收入</div>
+                        <div class="formula-desc">衡量企业核心业务的盈利能力</div>
+                    </div>
+                    <div class="formula-card">
+                        <div class="formula-card-header">
+                            <span class="formula-num">4</span>
+                            <strong>营收增长率</strong>
+                        </div>
+                        <div class="formula-expr">本年营收 ÷ 上年营收 − 1</div>
+                        <div class="formula-desc">衡量企业收入规模的增长速度</div>
+                    </div>
+                    <div class="formula-card">
+                        <div class="formula-card-header">
+                            <span class="formula-num">5</span>
+                            <strong>净利润增长率</strong>
+                        </div>
+                        <div class="formula-expr">本年净利润 ÷ 上年净利润 − 1</div>
+                        <div class="formula-desc">衡量企业盈利能力的增长趋势</div>
+                    </div>
+                    <div class="formula-card">
+                        <div class="formula-card-header">
+                            <span class="formula-num">6</span>
+                            <strong>资产周转率</strong>
+                        </div>
+                        <div class="formula-expr">营业收入 ÷ 总资产</div>
+                        <div class="formula-desc">衡量企业资产运营效率</div>
+                    </div>
+                    <div class="formula-card">
+                        <div class="formula-card-header">
+                            <span class="formula-num">7</span>
+                            <strong>权益乘数</strong>
+                        </div>
+                        <div class="formula-expr">总资产 ÷ 所有者权益</div>
+                        <div class="formula-desc">衡量企业财务杠杆的放大效应</div>
+                    </div>
+                    <div class="formula-card">
+                        <div class="formula-card-header">
+                            <span class="formula-num">8</span>
+                            <strong>ROE（杜邦分解）</strong>
+                        </div>
+                        <div class="formula-expr">净利率 × 资产周转率 × 权益乘数</div>
+                        <div class="formula-desc">杜邦分析体系，综合衡量股东回报水平</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-inner">
+            <p class="footer-title">AI4S 课程大作业 · 基于阿里云通义千问的上市公司年报分析智能体</p>
+            <p class="footer-note">Powered by FastAPI + Qwen-Plus + Qwen3-VL-Plus + PyMuPDF + Chart.js</p>
+
+            <div class="footer-features">
+                <h3 class="footer-features-title">本系统特点</h3>
+                <div class="footer-features-grid">
+                    <div class="footer-feature-item">
+                        <span class="feature-icon">☁️</span>
+                        <span>基于阿里云通义千问 qwen-plus / qwen3-vl-plus</span>
+                    </div>
+                    <div class="footer-feature-item">
+                        <span class="feature-icon">📊</span>
+                        <span>面向上市公司年报分析专业场景</span>
+                    </div>
+                    <div class="footer-feature-item">
+                        <span class="feature-icon">📄</span>
+                        <span>支持文本、PDF、图片三类输入</span>
+                    </div>
+                    <div class="footer-feature-item">
+                        <span class="feature-icon">🔧</span>
+                        <span>Python 工具计算财务指标，具备可复算性</span>
+                    </div>
+                    <div class="footer-feature-item">
+                        <span class="feature-icon">📚</span>
+                        <span>集成 finance_kb.md 专业知识库</span>
+                    </div>
+                    <div class="footer-feature-item">
+                        <span class="feature-icon">📈</span>
+                        <span>Chart.js 可视化展示 + 一键导出报告</span>
+                    </div>
+                    <div class="footer-feature-item">
+                        <span class="feature-icon">🔄</span>
+                        <span>Agent 工作流轨迹，透明度可解释</span>
+                    </div>
+                    <div class="footer-feature-item">
+                        <span class="feature-icon">🛡️</span>
+                        <span>规则兜底 + LLM 双引擎提取，稳定可靠</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
